@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pac-Man Game</title>
+<style>
+  body {
+    background: black;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    color: yellow;
+    font-family: Arial, sans-serif;
+  }
+
+  #game {
+    display: grid;
+    grid-template-columns: repeat(10, 40px);
+    grid-template-rows: repeat(10, 40px);
+    gap: 2px;
+  }
+
+  .cell {
+    width: 40px;
+    height: 40px;
+    background: #111;
+    position: relative;
+  }
+
+  .wall {
+    background: #0033cc;
+  }
+
+  .dot::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    background: yellow;
+    border-radius: 50%;
+    position: absolute;
+    top: 16px;
+    left: 16px;
+  }
+
+  .pacman {
+    background: yellow;
+    border-radius: 50%;
+  }
+
+  .ghost {
+    background: red;
+    border-radius: 30% 30% 0 0;
+    position: relative;
+  }
+
+  .ghost::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 10px;
+    background: red;
+    clip-path: polygon(0 100%, 10% 0, 20% 100%, 30% 0, 40% 100%, 50% 0, 60% 100%, 70% 0, 80% 100%, 90% 0, 100% 100%);
+  }
+
+  #status {
+    position: absolute;
+    top: 20px;
+    font-size: 24px;
+  }
+</style>
+</head>
+<body>
+<div id="status">Eat all the dots!</div>
+<div id="game"></div>
+
+<script>
+const grid = document.getElementById('game');
+const statusText = document.getElementById('status');
+const width = 10;
+const layout = [
+  1,1,1,1,1,1,1,1,1,1,
+  1,0,0,0,0,0,0,0,0,1,
+  1,0,1,1,0,1,1,1,0,1,
+  1,0,1,0,0,0,0,1,0,1,
+  1,0,1,0,1,1,0,1,0,1,
+  1,0,0,0,0,0,0,0,0,1,
+  1,0,1,0,1,1,0,1,0,1,
+  1,0,0,0,0,0,0,1,0,1,
+  1,0,0,0,0,0,0,0,0,1,
+  1,1,1,1,1,1,1,1,1,1
+];
+
+let cells = [];
+let pacmanIndex = 11;
+let ghostIndex = 88;
+let score = 0;
+
+function createBoard() {
+  for (let i = 0; i < layout.length; i++) {
+    const cell = document.createElement('div');
+    cell.classList.add('cell');
+    if (layout[i] === 1) cell.classList.add('wall');
+    else cell.classList.add('dot');
+    grid.appendChild(cell);
+    cells.push(cell);
+  }
+  cells[pacmanIndex].classList.add('pacman');
+  cells[ghostIndex].classList.add('ghost');
+}
+
+function movePacman(e) {
+  cells[pacmanIndex].classList.remove('pacman');
+  switch(e.key) {
+    case 'ArrowLeft':
+      if (!cells[pacmanIndex - 1].classList.contains('wall') && pacmanIndex % width !== 0)
+        pacmanIndex -= 1;
+      break;
+    case 'ArrowRight':
+      if (!cells[pacmanIndex + 1].classList.contains('wall') && pacmanIndex % width < width - 1)
+        pacmanIndex += 1;
+      break;
+    case 'ArrowUp':
+      if (!cells[pacmanIndex - width].classList.contains('wall'))
+        pacmanIndex -= width;
+      break;
+    case 'ArrowDown':
+      if (!cells[pacmanIndex + width].classList.contains('wall'))
+        pacmanIndex += width;
+      break;
+  }
+
+  eatDot();
+  cells[pacmanIndex].classList.add('pacman');
+  checkGameOver();
+}
+
+function eatDot() {
+  if (cells[pacmanIndex].classList.contains('dot')) {
+    cells[pacmanIndex].classList.remove('dot');
+    score++;
+    statusText.textContent = `Score: ${score}`;
+    if (!document.querySelector('.dot')) {
+      statusText.textContent = '🎉 You Win!';
+      document.removeEventListener('keydown', movePacman);
+      clearInterval(ghostTimer);
+    }
+  }
+}
+
+function moveGhost() {
+  const directions = [-1, 1, width, -width];
+  let direction = directions[Math.floor(Math.random() * directions.length)];
+  cells[ghostIndex].classList.remove('ghost');
+  if (!cells[ghostIndex + direction].classList.contains('wall')) {
+    ghostIndex += direction;
+  }
+  cells[ghostIndex].classList.add('ghost');
+  checkGameOver();
+}
+
+function checkGameOver() {
+  if (cells[pacmanIndex].classList.contains('ghost')) {
+    statusText.textContent = '💀 Game Over!';
+    document.removeEventListener('keydown', movePacman);
+    clearInterval(ghostTimer);
+  }
+}
+
+createBoard();
+document.addEventListener('keydown', movePacman);
+const ghostTimer = setInterval(moveGhost, 600);
+</script>
+</body>
+</html>
